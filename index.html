@@ -231,9 +231,30 @@
 }
 </script>
 
+<script>
+/* Applies a saved theme choice before first paint. No saved choice: the CSS follows the system. */
+(function () {
+  var KEY = 'theme', root = document.documentElement;
+  var BAR = { light: '#0b1622', dark: '#070d14' };
+  var metas = document.querySelectorAll('meta[name="theme-color"]');
+  var orig = []; for (var i = 0; i < metas.length; i++) orig.push(metas[i].getAttribute('content'));
+  function get() { try { var v = localStorage.getItem(KEY); return v === 'light' || v === 'dark' ? v : 'system'; } catch (e) { return 'system'; } }
+  function apply(m) {
+    if (m === 'light' || m === 'dark') root.setAttribute('data-theme', m); else root.removeAttribute('data-theme');
+    for (var i = 0; i < metas.length; i++) metas[i].setAttribute('content', m === 'system' ? orig[i] : BAR[m]);
+  }
+  function set(m) {
+    try { if (m === 'system') localStorage.removeItem(KEY); else localStorage.setItem(KEY, m); } catch (e) {}
+    apply(m);
+  }
+  window.__theme = { get: get, set: set };
+  apply(get());
+})();
+</script>
 <style>
 /* Theme tokens. Light values are the default; dark values follow the system setting and
-   switch live with it. Everything on the page reads these variables, so this is the one
+   switch live with it, until the visitor picks a theme with the switch in the menu bar
+   (stored in localStorage, applied as data-theme on <html> by the script above). Everything on the page reads these variables, so this is the one
    place that holds colours. Not tokenised on purpose: the traffic-light dots, the MacBook
    artwork and its boot screen, the wallpaper and the AzXərclə teal stage (illustrations
    that look the same in both themes). */
@@ -265,8 +286,9 @@
   --st-ink: #15192a; --st-ink-2: rgba(21,25,42,.62); --st-hint: rgba(20,26,40,.55);
   --st-label: oklch(0.52 0.01 280); --st-track: rgba(21,25,42,.14);
 }
+/* system preference, unless the visitor picked light */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --win: #1c1c1e; --bar: #2c2c2e; --thumb: #2a2a2d;
     --ink: #f5f5f7; --ink-2: rgba(245,245,247,.78); --ink-3: rgba(245,245,247,.68); --ink-4: rgba(245,245,247,.58);
     --line: rgba(255,255,255,.12); --line-2: rgba(255,255,255,.2); --ring: rgba(255,255,255,.1);
@@ -286,6 +308,28 @@
     --st-label: oklch(0.72 0.01 280); --st-track: rgba(255,255,255,.16);
   }
 }
+/* the visitor picked dark: same values, whatever the system says */
+:root[data-theme="dark"] {
+  --win: #1c1c1e; --bar: #2c2c2e; --thumb: #2a2a2d;
+  --ink: #f5f5f7; --ink-2: rgba(245,245,247,.78); --ink-3: rgba(245,245,247,.68); --ink-4: rgba(245,245,247,.58);
+  --line: rgba(255,255,255,.12); --line-2: rgba(255,255,255,.2); --ring: rgba(255,255,255,.1);
+  --link: #2997ff; --ok: #30d158; --focus: #64b5ff;
+  --btn-bg: #f5f5f7; --btn-ink: #1d1d1f; --btn-hover: #d2d2d7;
+  --shadow-thumb: 0 0 0 1px rgba(255,255,255,.12), 0 1px 2px rgba(0,0,0,.4), 0 10px 26px rgba(0,0,0,.45);
+  --shadow-thumb-lg: 0 0 0 1px rgba(255,255,255,.12), 0 1px 2px rgba(0,0,0,.4), 0 14px 34px rgba(0,0,0,.45);
+  --shadow-avatar: 0 0 0 1px rgba(255,255,255,.14), 0 10px 24px rgba(0,0,0,.5);
+  --shadow-phone: 0 0 0 1px rgba(255,255,255,.16), 0 10px 26px rgba(0,0,0,.5);
+  --shadow-win: 0 40px 90px rgba(0,0,0,.7), inset 0 0 0 1px var(--ring);
+  --wall: #070d14;
+  --wall-shade: linear-gradient(180deg, rgba(5,10,18,.6) 0%, rgba(5,10,18,.42) 45%, rgba(5,10,18,.78) 100%);
+  --mb-bg: rgba(6,9,14,.66);
+  --stage: #0d141e; --st-a: #3b2c22; --st-b: #173250; --st-c: #2e2248;
+  --st-glow: rgba(255,255,255,.06); --st-vig: rgba(0,0,0,.4);
+  --st-ink: #f2f4f8; --st-ink-2: rgba(242,244,248,.72); --st-hint: rgba(242,244,248,.7);
+  --st-label: oklch(0.72 0.01 280); --st-track: rgba(255,255,255,.16);
+}
+:root[data-theme="light"] { color-scheme: light }
+:root[data-theme="dark"] { color-scheme: dark }
 html { background: var(--wall) }  /* canvas colour while the page script loads */
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px }
 </style>
@@ -368,6 +412,11 @@ html { background: var(--wall) }  /* canvas colour while the page script loads *
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important } }
   /* Text drawn from a data-label so the bindings never appear as page text */
   .dclabel::after { content: attr(data-label) }
+  .themesw { display: inline-flex; border: 1px solid var(--mb-line); border-radius: 100px; padding: 1px; background: var(--mb-fill) }
+  .themesw button { appearance: none; border: 0; background: transparent; color: var(--mb-ink); font: inherit; font-size: 11.5px; letter-spacing: -.005em; padding: 1px 9px; border-radius: 100px; cursor: pointer }
+  .themesw button:hover { background: var(--mb-fill-hover) }
+  .themesw button[aria-pressed="true"] { background: var(--mb-ink); color: #0b1622 }
+  .topbar :focus-visible { outline-color: #8cc4ff }
   .cvbtn { display: inline-flex; align-items: center; gap: 8px; margin-top: 24px; padding: 9px 18px; border-radius: 100px; background: var(--btn-bg); color: var(--btn-ink); font-size: 13px; font-weight: 500; letter-spacing: -.005em; text-decoration: none }
   .cvbtn:hover { color: var(--btn-ink); text-decoration: none; background: var(--btn-hover) }
   .plink { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--link); text-decoration: none }
@@ -486,6 +535,11 @@ html { background: var(--wall) }  /* canvas colour while the page script loads *
     <span style="opacity:.75">Contact</span>
   </div>
   <div class="topmeta" style="display:flex;align-items:center;gap:16px">
+    <div class="themesw" role="group" aria-label="Colour theme">
+      <button type="button" aria-pressed="&#123;&#123; themeSystem }}" onClick="&#123;&#123; setThemeSystem }}">Auto</button>
+      <button type="button" aria-pressed="&#123;&#123; themeLight }}" onClick="&#123;&#123; setThemeLight }}">Light</button>
+      <button type="button" aria-pressed="&#123;&#123; themeDark }}" onClick="&#123;&#123; setThemeDark }}">Dark</button>
+    </div>
     <button type="button" class="dclabel" data-label="♪ &#123;&#123; music }}" aria-label="&#123;&#123; music }}" onClick="&#123;&#123; toggleMusic }}" style="appearance:none;border:1px solid var(--mb-line);background:var(--mb-fill);color:var(--mb-ink);font:inherit;font-size:11.5px;letter-spacing:-.005em;padding:2px 10px;border-radius:100px;cursor:pointer" style-hover="background:var(--mb-fill-hover)"></button>
     <span style="opacity:.75">Baku</span>
     <span style="opacity:.75">Available for work</span>
@@ -499,8 +553,8 @@ html { background: var(--wall) }  /* canvas colour while the page script loads *
     <div style="width:11px;height:11px;border-radius:50%;background:#28c840"></div>
     <span style="margin-left:12px;font-size:12px;color:var(--ink-3)">Nasir Mustafayev — Portfolio</span>
   </div>
-  <div id="scroller" style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden">
-    <div id="revealspacer" style="height:clamp(1250px, 195vh, 2150px)"></div>
+  <main id="scroller" style="flex:1;min-height:0;overflow-y:auto;overflow-x:hidden">
+    <div id="revealspacer" style="height:clamp(1250px, 195vh, 2150px)"></main>
     <div id="herosrc" class="wrap" style="zoom:&#123;&#123; s.uiZoom }};max-width:1100px;margin:0 auto;padding:64px 44px 0">
   <div style="font-size:11px;letter-spacing:.05em;text-transform:uppercase;font-weight:600;color:var(--ink-4)">Portfolio</div>
   <div class="hero" style="display:flex;align-items:center;gap:26px;margin-top:20px">
@@ -709,7 +763,7 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const UNLOCK_EVENTS = ['wheel', 'touchstart', 'touchmove', 'touchend', 'pointerdown', 'pointerup', 'mousedown', 'mouseup', 'click', 'keydown', 'keyup'];
 
 class Component extends DCLogic {
-  state = { p: 0, winOpen: false, music: false, needsTap: false, vh: typeof window !== 'undefined' ? window.innerHeight : 800, vw: typeof window !== 'undefined' ? window.innerWidth : 1280 };
+  state = { theme: (typeof window !== 'undefined' && window.__theme) ? window.__theme.get() : 'system', p: 0, winOpen: false, music: false, needsTap: false, vh: typeof window !== 'undefined' ? window.innerHeight : 800, vw: typeof window !== 'undefined' ? window.innerWidth : 1280 };
 
   componentDidMount() {
     this.onScroll = () => {
@@ -778,7 +832,7 @@ class Component extends DCLogic {
         c = src.cloneNode(true);
         c.removeAttribute('id');
         c.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'));
-        c.querySelectorAll('a').forEach(a => { a.removeAttribute('href'); a.removeAttribute('download'); a.setAttribute('tabindex', '-1'); });
+        c.inert = true;   // a picture of the page: no focus, no clicks, hidden from assistive tech (links keep their href)
         c.querySelectorAll('img').forEach(i => i.setAttribute('alt', ''));
         c.querySelectorAll('h1').forEach(h => {
           const d = document.createElement('div');
@@ -887,6 +941,12 @@ class Component extends DCLogic {
       this.setState({ music: false });
       if (!this.userMuted) this.armListen(true);
     }
+  }
+
+  // colour theme: 'system' follows the OS, 'light' / 'dark' override it and are remembered
+  setTheme(m) {
+    if (window.__theme) window.__theme.set(m);
+    this.setState({ theme: m });
   }
 
   // sound on/off — no music bed, just the mechanical sounds
@@ -1255,6 +1315,12 @@ class Component extends DCLogic {
     return {
       music: this.state.music ? 'Sound on' : (this.state.needsTap ? 'Enable sound' : 'Sound off'),
       toggleMusic: () => this.toggleMusic(),
+      themeSystem: this.state.theme === 'system' ? 'true' : 'false',
+      themeLight: this.state.theme === 'light' ? 'true' : 'false',
+      themeDark: this.state.theme === 'dark' ? 'true' : 'false',
+      setThemeSystem: () => this.setTheme('system'),
+      setThemeLight: () => this.setTheme('light'),
+      setThemeDark: () => this.setTheme('dark'),
       s: {
         rig: 'translateY(' + y.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ') rotateX(' + rotX.toFixed(2) + 'deg)',
         lid: 'rotateX(' + lid.toFixed(2) + 'deg)',
